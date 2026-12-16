@@ -1,0 +1,181 @@
+@import "tailwindcss";
+@theme {
+  --color-ivory: #e9e3d8;
+  --color-sand: #c8bba7;
+  --color-forest: #273b32;
+  --color-char: #282723;
+  --font-display: var(--serif), serif;
+  --font-sans: var(--body), sans-serif;
+}
+body {
+  background: var(--color-ivory);
+  color: var(--color-char);
+}
+
+/* hide intro targets until GSAP takes over (prevents a flash on load) */
+[data-intro="pending"]
+  :is(
+    .fx-frame,
+    .fx-rim,
+    .fx-floor,
+    .fx-tag,
+    .rise,
+    .fx-sub,
+    .fx-item,
+    .fx-feat,
+    .fx-scroll
+  ) {
+  visibility: hidden;
+}
+
+/* optional: add class "nav-in" to your <header> */
+@keyframes nav-in {
+  from {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+}
+.nav-in {
+  animation: nav-in 0.9s 0.2s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav-in {
+    animation: none;
+  }
+}
+.wrap {
+  padding-inline: clamp(1.25rem, 5vw, 5rem);
+}
+.h2 {
+  font-family: var(--font-display);
+  font-size: clamp(2.2rem, 5vw, 4.25rem);
+  line-height: 1.05;
+}
+.btn {
+  display: inline-block;
+  border: 1px solid currentColor;
+  padding: 0.85rem 1.6rem;
+  transition:
+    background 0.22s,
+    color 0.22s;
+}
+.btn:hover {
+  background: var(--color-ivory);
+  color: var(--color-forest);
+}
+.photo {
+  background: var(--color-sand) center/cover;
+}
+.zoom {
+  transition: transform 0.55s;
+}
+.group:hover .zoom {
+  transform: scale(1.035);
+}
+.enter {
+  animation: enter 0.45s ease-out;
+}
+@keyframes enter {
+  from {
+    opacity: 0;
+  }
+}
+.field {
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid var(--color-sand);
+  background: transparent;
+  padding: 0.8rem 0;
+}
+.solid {
+  background: var(--color-forest);
+  color: var(--color-ivory);
+}
+@media (prefers-reduced-motion: reduce) {
+  .enter {
+    animation: none;
+  }
+  .zoom {
+    transition: none;
+  }
+}
+.slat {
+  background: linear-gradient(#e4d8c2, #c4b293 70%, #9d8b6d);
+  box-shadow: 0 3px 8px #0004;
+  transform-origin: center;
+}
+.beam {
+  background: radial-gradient(
+    35vw circle at var(--x, 70%) var(--y, 30%),
+    #ffd99a66,
+    transparent 70%
+  );
+  mix-blend-mode: soft-light;
+}
+.panel {
+  flex: 1;
+  transition: flex 0.65s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.panel:hover,
+.panel:focus-visible {
+  flex: 3;
+}
+@media (prefers-reduced-motion: reduce) {
+  .slat {
+    transform: scaleY(0.06);
+  }
+  .panel {
+    transition: none;
+  }
+}
+@media (max-width: 767px) {
+  .panel,
+  .panel:hover,
+  .panel:focus-visible {
+    flex: none;
+    height: 14rem;
+  }
+}
+/* ---- desktop hero arch (cream frame + glow), all sizes in vw so it matches the video clip ---- */
+.arch-geo {
+  position: absolute;
+  left: 22.9%;
+  right: 22.9%;
+  top: 3.3%;
+  bottom: 5.1%;
+  border-radius: 27.1vw 27.1vw 0 0;
+}
+.arch-glow {
+  box-shadow: 0 0 70px 8px #ffd8a066;
+}
+.arch-ring {
+  padding: 1.9vw;
+  background: linear-gradient(
+    105deg,
+    #f6ead2 0%,
+    #e4d1ab 42%,
+    #cdb48a 75%,
+    #bfa47a 100%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+.arch-edge {
+  position: absolute;
+  left: calc(22.9% + 1.9vw);
+  right: calc(22.9% + 1.9vw);
+  top: calc(3.3% + 1.9vw);
+  bottom: 5.1%;
+  border-radius: 25.2vw 25.2vw 0 0;
+  border: 2px solid #fff1d2d9;
+  border-bottom: 0;
+  box-shadow:
+    0 0 16px #ffe0a8aa,
+    inset 0 0 46px #0005;
+}
