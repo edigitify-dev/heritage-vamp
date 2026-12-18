@@ -1569,10 +1569,6 @@
     --tw-tracking: .12em;
     letter-spacing: .12em;
   }
-  .tracking-\[\.14em\] {
-    --tw-tracking: .14em;
-    letter-spacing: .14em;
-  }
   .tracking-\[0\.2em\] {
     --tw-tracking: 0.2em;
     letter-spacing: 0.2em;
@@ -1652,12 +1648,6 @@
   .text-ivory {
     color: var(--color-ivory);
   }
-  .text-ivory\/50 {
-    color: color-mix(in srgb, #e9e3d8 50%, transparent);
-    @supports (color: color-mix(in lab, red, red)) {
-      color: color-mix(in oklab, var(--color-ivory) 50%, transparent);
-    }
-  }
   .text-ivory\/55 {
     color: color-mix(in srgb, #e9e3d8 55%, transparent);
     @supports (color: color-mix(in lab, red, red)) {
@@ -1692,6 +1682,12 @@
     color: color-mix(in srgb, #e9e3d8 80%, transparent);
     @supports (color: color-mix(in lab, red, red)) {
       color: color-mix(in oklab, var(--color-ivory) 80%, transparent);
+    }
+  }
+  .text-ivory\/90 {
+    color: color-mix(in srgb, #e9e3d8 90%, transparent);
+    @supports (color: color-mix(in lab, red, red)) {
+      color: color-mix(in oklab, var(--color-ivory) 90%, transparent);
     }
   }
   .text-sand {
@@ -1850,8 +1846,14 @@
   .\[clip-path\:inset\(50\%_50\%_50\%_50\%_round_6px\)\] {
     clip-path: inset(50% 50% 50% 50% round 6px);
   }
+  .\[text-shadow\:0_1px_12px_\#000e\] {
+    text-shadow: 0 1px 12px #000e;
+  }
   .\[text-shadow\:0_2px_14px_\#0008\] {
     text-shadow: 0 2px 14px #0008;
+  }
+  .\[text-shadow\:0_2px_18px_\#000b\] {
+    text-shadow: 0 2px 18px #000b;
   }
   .\[text-shadow\:none\] {
     text-shadow: none;

@@ -29,6 +29,7 @@ const collections = [
 const DOT = "inset(50% 50% 50% 50% round 6px)";
 const LINE = "inset(50% 0% 50% 0% round 6px)";
 const FULL = "inset(0% 0% 0% 0% round 6px)";
+const VIDEO_FPS = 30;
 
 const reducedMotion = () =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -134,24 +135,20 @@ export default function Hero() {
       ?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
-  /* ---------- pick the right video file ---------- */
+  /* ---------- load the scroll-scrubbed room film ---------- */
   useEffect(() => {
     const v = video.current!;
     const saveData = (
       navigator as Navigator & { connection?: { saveData?: boolean } }
     ).connection?.saveData;
-    if (saveData) return; // data-saver users keep the still image
-    const mq = window.matchMedia("(min-width: 768px)");
-    const setSrc = () => {
-      const src = mq.matches ? "/videos/hero.mp4" : "/videos/hero-mobile.mp4";
-      if (!v.src.endsWith(src)) {
-        v.src = src;
-        v.load();
-      }
-    };
-    setSrc();
-    mq.addEventListener("change", setSrc);
-    return () => mq.removeEventListener("change", setSrc);
+    if (saveData || window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+      return;
+
+    const refresh = () => ScrollTrigger.refresh();
+    v.addEventListener("loadedmetadata", refresh);
+    v.src = "/videos/scroll-journey.mp4";
+    v.load();
+    return () => v.removeEventListener("loadedmetadata", refresh);
   }, []);
 
   /* ---------- intro + scroll reveal ---------- */
@@ -169,8 +166,10 @@ export default function Hero() {
         const { motion, wide } = ctx.conditions!;
         const v = video.current!;
         const cover = root.current!.querySelector<HTMLElement>(".cover")!;
-        const coverHidden = { autoAlpha: 0, filter: "blur(14px)" };
-        const coverShown = { autoAlpha: 1, filter: "blur(0px)" };
+        const coverHidden = { autoAlpha: 0 };
+
+        root.current!.removeAttribute("data-intro");
+        if (!motion) return;
 
         // Entrance: one ordered timeline, played once.
         if (motion && !introPlayed.current) {
@@ -235,17 +234,60 @@ export default function Hero() {
             )
             .from(".fx-scroll", { autoAlpha: 0, duration: 1 }, 2.4);
         }
-        // GSAP now owns the hidden state, so the CSS pre-hide can go
-        root.current!.removeAttribute("data-intro");
+        let requestedFrame = 0;
+        let seekFrame = 0;
+        const seekLatestFrame = () => {
+          seekFrame = 0;
+          if (
+            v.readyState < HTMLMediaElement.HAVE_METADATA ||
+            !Number.isFinite(v.duration) ||
+            v.seeking
+          )
+            return;
 
-        const tl = gsap
-          .timeline({
-            paused: true,
-            onReverseComplete: () => {
-              v.pause();
-              v.currentTime = 0;
-            },
-          })
+          const currentFrame = Math.round(v.currentTime * VIDEO_FPS);
+          if (currentFrame !== requestedFrame)
+            v.currentTime = requestedFrame / VIDEO_FPS;
+        };
+        const onSeeked = () => {
+          if (
+            !seekFrame &&
+            Math.round(v.currentTime * VIDEO_FPS) !== requestedFrame
+          )
+            seekFrame = requestAnimationFrame(seekLatestFrame);
+        };
+        const seekVideo = (progress: number) => {
+          if (
+            v.readyState < HTMLMediaElement.HAVE_METADATA ||
+            !Number.isFinite(v.duration)
+          )
+            return;
+
+          const frameCount = Math.max(1, Math.round(v.duration * VIDEO_FPS));
+          requestedFrame = Math.min(
+            frameCount - 1,
+            Math.round(Math.max(0, Math.min(1, progress)) * (frameCount - 1)),
+          );
+          if (!v.seeking && !seekFrame)
+            seekFrame = requestAnimationFrame(seekLatestFrame);
+        };
+        v.addEventListener("seeked", onSeeked);
+
+        const playhead = { progress: 0 };
+        const scene = gsap.timeline({
+          scrollTrigger: {
+            trigger: root.current,
+            start: "top top",
+            end: () => `+=${Math.round(innerHeight * (wide ? 2.2 : 1.5))}`,
+            pin: true,
+            scrub: 0.35,
+            anticipatePin: 1,
+            invalidateOnRefresh: true,
+            refreshPriority: 10,
+            onLeave: hidePreview,
+          },
+        })
+          .to(cover, { ...coverHidden, duration: 0.3, ease: "power1.inOut" }, 0)
           .fromTo(
             ".frame",
             {
@@ -261,6 +303,7 @@ export default function Hero() {
             0,
           )
           .to(".intro-copy", { autoAlpha: 0, duration: 0.5 }, 0)
+          .to(".intro-shade", { autoAlpha: 0, duration: 0.5 }, 0)
           .to(".silk", { yPercent: 40, duration: 1, ease: "power2.inOut" }, 0)
           .fromTo(
             ".room",
@@ -295,84 +338,25 @@ export default function Hero() {
             { yPercent: 110 },
             { yPercent: 0, duration: 0.7, stagger: 0.15, ease: "power3.out" },
             1.8,
+          )
+          .fromTo(
+            playhead,
+            { progress: 0 },
+            {
+              progress: 1,
+              duration: 2.65,
+              ease: "none",
+              onUpdate: () => seekVideo(playhead.progress),
+            },
+            0,
           );
 
-        const speed = motion ? 1 : 200;
-        let opened = false;
-
-        const open = () => {
-          opened = true;
-          gsap.killTweensOf(cover);
-          gsap.to(cover, {
-            ...coverHidden,
-            duration: motion ? 0.7 : 0.01,
-            delay: motion ? 0.05 : 0,
-            ease: "power1.inOut",
-            overwrite: true,
-          });
-          tl.timeScale(speed).play();
-          v.play().catch(() => {});
-        };
-        const close = () => {
-          opened = false;
-          hidePreview();
-          gsap.killTweensOf(cover);
-          gsap.fromTo(cover, coverHidden, {
-            ...coverShown,
-            duration: motion ? 0.9 : 0.01,
-            delay: motion ? 0.15 : 0,
-            ease: "power2.inOut",
-            overwrite: true,
-          });
-          tl.timeScale(speed * 1.5).reverse();
-        };
-
-        ScrollTrigger.create({
-          trigger: root.current,
-          start: "top top",
-          end: "+=50%", // short pin while the arch is opening
-          pin: true,
-          anticipatePin: 1,
-          invalidateOnRefresh: true,
-          refreshPriority: 10,
-          onUpdate: (self) => {
-            const y = self.scroll();
-            if (!opened && y > 6) open();
-            else if (opened && y <= 2) close();
-          },
-          onLeave: () => hidePreview(),
-          // after a resize / reload keep the hero in the right state
-          onRefresh: (self) => {
-            if (tl.isActive()) return;
-            const past = self.scroll() > 6;
-            opened = past;
-            tl.progress(past ? 1 : 0);
-            gsap.killTweensOf(cover);
-            gsap.set(cover, past ? coverHidden : coverShown);
-            // keep playing until the hero is 50% out of the screen
-            if (past && self.scroll() < root.current!.offsetHeight)
-              v.play().catch(() => {});
-            if (!past && v.currentTime > 0) {
-              v.pause();
-              v.currentTime = 0;
-            }
-          },
-        });
-
-        // Video keeps playing until the hero is 50% out of the screen:
-        // pin lasts 0.5 x height, then another 0.5 x height of scrolling = 1 x height.
-        ScrollTrigger.create({
-          start: 0,
-          end: () => root.current!.offsetHeight,
-          invalidateOnRefresh: true,
-          onLeave: () => v.pause(),
-          onEnterBack: () => opened && v.play().catch(() => {}),
-        });
-
         return () => {
+          v.removeEventListener("seeked", onSeeked);
+          if (seekFrame) cancelAnimationFrame(seekFrame);
           gsap.killTweensOf(cover);
           gsap.set(cover, { clearProps: "opacity,visibility,filter" });
-          v.pause();
+          if (v.readyState >= HTMLMediaElement.HAVE_METADATA) v.currentTime = 0;
         };
       },
     );
@@ -401,16 +385,15 @@ export default function Hero() {
             ref={video}
             className="absolute inset-0 h-full w-full object-cover"
             muted
-            loop
             playsInline
             preload="auto"
-            poster="/videos/hero-poster.webp"
+            poster="/videos/scroll-journey-poster.webp"
             aria-hidden
           />
           <div
             aria-hidden
             className="cover absolute inset-0 bg-cover bg-center"
-            style={{ backgroundImage: "url(/videos/hero-poster.webp)" }}
+            style={{ backgroundImage: "url(/videos/scroll-journey-poster.webp)" }}
           />
         </div>
 
@@ -423,11 +406,11 @@ export default function Hero() {
           <div className="absolute inset-x-[26%] bottom-[8%] top-[42%] bg-[radial-gradient(closest-side,#120c05d9,#120c0599_55%,transparent)]" />
         </div>
 
-        <div className="outro invisible absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-black/80 via-black/20 via-50% to-transparent">
+        <div className="outro invisible absolute inset-0 flex flex-col justify-end">
           <div className="wrap pb-8 text-ivory">
             <div className="relative flex flex-col gap-8 pb-10 md:flex-row md:items-end md:justify-between">
               <h2
-                className="font-display leading-[.98]"
+                className="font-display leading-[.98] [text-shadow:0_2px_18px_#000b]"
                 style={{ fontSize: "clamp(2.8rem,min(6vw,11svh),6rem)" }}
               >
                 {["Light is the finest", "thing in a room."].map((t) => (
@@ -437,13 +420,13 @@ export default function Hero() {
                 ))}
               </h2>
               <div className="max-w-xs md:pb-3">
-                <p className="leading-relaxed text-ivory/80">
+                <p className="leading-relaxed text-ivory/90 [text-shadow:0_1px_12px_#000e]">
                   Blinds made to your window, so every hour of the day arrives
                   the way you want it.
                 </p>
                 <Link
                   href="/book-consultation"
-                  className="group mt-5 inline-block"
+                  className="group mt-5 inline-block [text-shadow:0_1px_12px_#000e]"
                 >
                   Book a consultation
                   <span className="mt-2 block h-px origin-left scale-x-50 bg-ivory transition-transform duration-500 group-hover:scale-x-100" />
@@ -669,7 +652,7 @@ export default function Hero() {
               <button
                 onClick={() =>
                   window.scrollTo({
-                    top: Math.round(root.current!.offsetHeight * 0.5) + 2,
+                    top: root.current!.offsetTop + Math.round(innerHeight * 0.08) + 2,
                     behavior: "smooth",
                   })
                 }

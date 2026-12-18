@@ -16,9 +16,6 @@ const art = (n: string, a = "#e9c999", b = "#4b5a4c") => ({
   backgroundSize: "cover",
   backgroundPosition: "center",
 });
-const story =
-  "A room is never just one colour. It changes with every hour, and the right blind lets you decide how.";
-
 export default function Home() {
   const root = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -36,21 +33,6 @@ export default function Home() {
         const tick = (t: number) => lenis.raf(t * 1000);
         lenis.on("scroll", ScrollTrigger.update);
         gsap.ticker.add(tick);
-
-        gsap.fromTo(
-          ".word",
-          { opacity: 0.12 },
-          {
-            opacity: 1,
-            stagger: 0.1,
-            scrollTrigger: {
-              trigger: ".story",
-              start: "top 75%",
-              end: "bottom 55%",
-              scrub: true,
-            },
-          },
-        );
 
         if (wide) {
           const track = root.current!.querySelector<HTMLElement>(".track")!;
@@ -114,16 +96,6 @@ export default function Home() {
     <main ref={root} className="overflow-x-clip">
       <Nav />
       <Hero />
-
-      <section className="story wrap py-20 md:py-40">
-        <p className="h2 max-w-5xl">
-          {story.split(" ").map((w, i) => (
-            <span key={i} className="word">
-              {w}{" "}
-            </span>
-          ))}
-        </p>
-      </section>
 
       <section
         className="rail bg-forest text-ivory max-md:snap-x max-md:snap-mandatory max-md:scroll-px-5 max-md:overflow-x-auto max-md:[scrollbar-width:none] max-md:[&::-webkit-scrollbar]:hidden md:overflow-hidden"
